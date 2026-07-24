@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Organization Chart</title>
+  <style>
+    :root{
+      --bg:#f4f7fb;
+      --panel:#ffffff;
+      --text:#172033;
+      --muted:#6b7280;
+      --line:#cbd5e1;
+      --primary:#0f4c81;
+      --primary2:#1f6fad;
+      --accent:#e8f2fb;
+      --danger:#b42318;
+      --shadow:0 14px 34px rgba(15,76,129,.12);
+    }
+    *{box-sizing:border-box}
+    body{
+      margin:0;
+      font-family:"Segoe UI",Tahoma,Arial,sans-serif;
+      color:var(--text);
+      background:
+        radial-gradient(circle at top left,#e7f3ff 0,transparent 32%),
+        linear-gradient(180deg,#f8fbff 0,#eef3f8 100%);
+      min-height:100vh;
+    }
+    .topbar{
+      background:linear-gradient(135deg,var(--primary),var(--primary2));
+      color:#fff;
+      padding:22px 28px;
+      display:flex;
+      align-items:center;
+      justify-content:space-between;
+      gap:18px;
+      box-shadow:0 10px 25px rgba(15,76,129,.22);
+    }
+    .brand{display:flex;align-items:center;gap:14px}
+    .logo{
+      width:54px;height:54px;border-radius:14px;
+      display:grid;place-items:center;
+      font-weight:800;font-size:18px;
+      background:#fff;color:var(--primary);
+      box-shadow:inset 0 0 0 2px rgba(255,255,255,.4);
+    }
+    .title h1{margin:0;font-size:26px;letter-spacing:.2px}
+    .title p{margin:5px 0 0;color:#dbeafe;font-size:14px}
+    .actions{display:flex;gap:10px;flex-wrap:wrap}
+    button,.file-label{
+      border:0;border-radius:10px;padding:10px 14px;
+      font-weight:700;cursor:pointer;font-size:14px;
+      transition:.2s ease;
+    }
+    button:hover,.file-label:hover{transform:translateY(-1px)}
+    .btn-light{background:#fff;color:var(--primary)}
+    .btn-soft{background:rgba(255,255,255,.15);color:#fff;border:1px solid rgba(255,255,255,.3)}
+    .container{max-width:1500px;margin:0 auto;padding:24px}
+    .toolbar{
+      background:rgba(255,255,255,.86);
+      backdrop-filter:blur(10px);
+      border:1px solid #dbe5ef;
+      border-radius:16px;
+      padding:14px 16px;
+      display:flex;align-items:center;justify-content:space-between;gap:12px;
+      box-shadow:var(--shadow);
+      margin-bottom:22px;
+    }
+    .toolbar .hint{color:var(--muted);font-size:14px}
+    .search{
+      min-width:260px;padding:11px 13px;border-radius:10px;
+      border:1px solid #cfd8e3;outline:none;
+      font-size:14px;background:#fff;
+    }
+    .chart-wrap{
+      overflow:auto;
+      padding:28px 18px 70px;
+      background:rgba(255,255,255,.74);
+      border:1px solid #dbe5ef;
+      border-radius:18px;
+      box-shadow:var(--shadow);
+      min-height:650px;
+    }
+    .org-chart{
+      display:flex;flex-direction:column;align-items:center;
+      min-width:1200px;
+    }
+    .level{display:flex;justify-content:center;gap:30px;position:relative}
+    .node-group{display:flex;flex-direction:column;align-items:center;position:relative}
+    .node{
+      width:230px;background:var(--panel);
+      border-radius:16px;border:1px solid #dce6f0;
+      box-shadow:0 10px 26px rgba(17,38,65,.10);
+      overflow:hidden;position:relative;
+      transition:.2s ease;
+    }
+    .node:hover{transform:translateY(-3px);box-shadow:0 16px 34px rgba(17,38,65,.16)}
+    .node .stripe{height:7px;background:linear-gradient(90deg,var(--primary),#4fa3db)}
+    .node-content{padding:16px;display:flex;gap:13px;align-items:center}
+    .avatar{
+      width:62px;height:62px;border-radius:50%;
+      background:#dbeafe;object-fit:cover;flex:0 0 auto;
+      border:3px solid #edf6ff;
+    }
+    .info{min-width:0}
+    .name{font-weight:800;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .position{font-size:13px;color:var(--primary);font-weight:700;margin-top:4px}
+    .department{font-size:12px;color:var(--muted);margin-top:4px}
+    .node-actions{display:flex;border-top:1px solid #eef2f6}
+    .node-actions button{
+      flex:1;border-radius:0;background:#fff;color:#475569;
+      padding:9px;font-size:12px;border-right:1px solid #eef2f6;
+    }
+    .node-actions button:last-child{border-right:0}
+    .node-actions .delete{color:var(--danger)}
+    .children{
+      display:flex;justify-content:center;gap:28px;position:relative;
+      padding-top:46px;
+    }
+    .children::before{
+      content:"";position:absolute;top:0;left:50%;
+      width:2px;height:26px;background:var(--line);
+    }
+    .child{position:relative;padding-top:22px}
+    .child::before{
+      content:"";position:absolute;top:0;left:50%;
+      width:2px;height:22px;background:var(--line);
+    }
+    .child-row{display:flex;gap:28px;position:relative}
+    .child-row::before{
+      content:"";position:absolute;top:0;left:115px;right:115px;
+      height:2px;background:var(--line);
+    }
+    .empty{
+      color:var(--muted);padding:80px 20px;text-align:center;font-size:16px
+    }
+    dialog{
+      border:0;border-radius:18px;padding:0;width:min(520px,92vw);
+      box-shadow:0 28px 70px rgba(15,23,42,.28)
+    }
+    dialog::backdrop{background:rgba(15,23,42,.45);backdrop-filter:blur(3px)}
+    .modal-head{
+      padding:18px 20px;background:linear-gradient(135deg,var(--primary),var(--primary2));
+      color:white;font-size:18px;font-weight:800;
+    }
+    .modal-body{padding:20px;display:grid;gap:14px}
+    label{font-size:13px;font-weight:700;color:#475569}
+    input,select{
+      width:100%;padding:11px 12px;margin-top:6px;
+      border:1px solid #cfd8e3;border-radius:10px;font:inherit;outline:none
+    }
+    .modal-actions{display:flex;justify-content:flex-end;gap:10px;padding:0 20px 20px}
+    .btn-primary{background:var(--primary);color:#fff}
+    .btn-gray{background:#e8edf3;color:#334155}
+    @media(max-width:700px){
+      .topbar{align-items:flex-start;flex-direction:column}
+      .toolbar{align-items:stretch;flex-direction:column}
+      .search{min-width:0;width:100%}
+      .container{padding:14px}
+    }
+    .online-status{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:700}
+    .status-dot{width:10px;height:10px;border-radius:50%;background:#f59e0b;box-shadow:0 0 0 3px rgba(245,158,11,.18)}
+    .status-dot.online{background:#22c55e;box-shadow:0 0 0 3px rgba(34,197,94,.18)}
+    .status-dot.offline{background:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.18)}
+    .setup-box{background:#fff7ed;border:1px solid #fdba74;color:#9a3412;padding:14px 16px;border-radius:12px;margin-bottom:18px;line-height:1.55}
+    .setup-box code{background:#ffedd5;padding:2px 6px;border-radius:5px}
+    @media print{
+      .topbar,.toolbar,.node-actions{display:none!important}
+      body{background:#fff}
+      .container{max-width:none;padding:0}
+      .chart-wrap{box-shadow:none;border:0;overflow:visible}
+      .org-chart{transform:scale(.86);transform-origin:top center}
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">JRTL</div>
+      <div class="title">
+        <h1>Organization Chart</h1>
+        <p>แผนผังโครงสร้างองค์กร / Organization Structure</p>
+      </div>
+    </div>
+    <div class="actions">
+      <div class="online-status"><span id="statusDot" class="status-dot"></span><span id="statusText">กำลังเชื่อมต่อ...</span></div>
+      <button class="btn-soft" onclick="window.print()">พิมพ์ / PDF</button>
+      <button class="btn-light" onclick="openAdd()">+ เพิ่มพนักงาน</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="setupBox" class="setup-box" style="display:none">
+      ยังไม่ได้ตั้งค่า Firebase: เปิดไฟล์นี้ด้วยโปรแกรมแก้ไขข้อความ แล้วใส่ค่าในตัวแปร <code>firebaseConfig</code> จาก Firebase Console จากนั้นอัปโหลดไฟล์ขึ้น GitHub Pages หรือ Firebase Hosting
+    </div>
+    <section class="toolbar">
+      <div class="hint">คลิก “แก้ไข” เพื่อเปลี่ยนชื่อ ตำแหน่ง แผนก หรือรูปภาพ ข้อมูลจะบันทึกในเครื่องอัตโนมัติ</div>
+      <input id="search" class="search" placeholder="ค้นหาชื่อ ตำแหน่ง หรือแผนก..." oninput="render()" />
+    </section>
+    <section class="chart-wrap">
+      <div id="chart" class="org-chart"></div>
+    </section>
+  </main>
+
+  <dialog id="editor">
+    <form method="dialog" onsubmit="saveEmployee(event)">
+      <div class="modal-head" id="modalTitle">เพิ่มพนักงาน</div>
+      <div class="modal-body">
+        <input type="hidden" id="empId">
+        <div>
+          <label>ชื่อพนักงาน / Employee Name
+            <input id="empName" required placeholder="เช่น Somchai Jaidee">
+          </label>
+        </div>
+        <div>
+          <label>ตำแหน่ง / Position
+            <input id="empPosition" required placeholder="เช่น Production Manager">
+          </label>
+        </div>
+        <div>
+          <label>แผนก / Department
+            <input id="empDepartment" required placeholder="เช่น Production">
+          </label>
+        </div>
+        <div>
+          <label>หัวหน้างาน / Reports To
+            <select id="empManager"></select>
+          </label>
+        </div>
+        <div>
+          <label>รูปพนักงาน / Photo
+            <input type="file" id="empPhoto" accept="image/*">
+          </label>
+        </div>
+      </div>
+      <div class="modal-actions">
+        <button type="button" class="btn-gray" onclick="editor.close()">ยกเลิก</button>
+        <button type="submit" class="btn-primary">บันทึก</button>
+      </div>
+    </form>
+  </dialog>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.5/firebase-app.js";
+import {
+  getFirestore, collection, doc, setDoc, deleteDoc,
+  onSnapshot, getDocs, writeBatch
+} from "https://www.gstatic.com/firebasejs/10.12.5/firebase-firestore.js";
+
+// ใส่ค่าจาก Firebase Console > Project settings > Your apps > Web app
+const firebaseConfig = {
+  apiKey: "PUT_YOUR_API_KEY_HERE",
+  authDomain: "PUT_YOUR_PROJECT_ID.firebaseapp.com",
+  projectId: "PUT_YOUR_PROJECT_ID",
+  storageBucket: "PUT_YOUR_PROJECT_ID.appspot.com",
+  messagingSenderId: "PUT_YOUR_SENDER_ID_HERE",
+  appId: "PUT_YOUR_APP_ID_HERE"
+};
+
+const defaults = [
+  {id:"1",name:"Mr. Somchai Jaidee",position:"General Manager",department:"Management",manager:"",photo:""},
+  {id:"2",name:"Ms. Anong Srisuk",position:"Production Manager",department:"Production",manager:"1",photo:""},
+  {id:"3",name:"Mr. Kittipong Meechai",position:"Quality Manager",department:"Quality Assurance",manager:"1",photo:""},
+  {id:"4",name:"Ms. Ploy Chantarat",position:"HR & Admin Manager",department:"Human Resources",manager:"1",photo:""},
+  {id:"5",name:"Mr. Narin Wongsa",position:"Production Supervisor",department:"Stamping",manager:"2",photo:""},
+  {id:"6",name:"Mr. Thanawat Boonmee",position:"Production Supervisor",department:"Welding",manager:"2",photo:""},
+  {id:"7",name:"Ms. Siriporn Kaew",position:"QA Supervisor",department:"Quality Assurance",manager:"3",photo:""},
+  {id:"8",name:"Mr. Apichart Prom",position:"Maintenance Leader",department:"Maintenance",manager:"2",photo:""}
+];
+
+let employees = [];
+let db = null;
+let onlineMode = false;
+const editor = document.getElementById("editor");
+const statusDot = document.getElementById("statusDot");
+const statusText = document.getElementById("statusText");
+const setupBox = document.getElementById("setupBox");
+
+function setStatus(mode, text){
+  statusDot.className = "status-dot " + mode;
+  statusText.textContent = text;
+}
+
+function firebaseConfigured(){
+  return !Object.values(firebaseConfig).some(v => String(v).includes("PUT_YOUR"));
+}
+
+function avatarData(name){
+  const initials = name.split(/\s+/).filter(Boolean).slice(0,2).map(x=>x[0]).join("").toUpperCase();
+  return `data:image/svg+xml;charset=UTF-8,${encodeURIComponent(
+    `<svg xmlns="http://www.w3.org/2000/svg" width="120" height="120">
+      <rect width="100%" height="100%" fill="#dbeafe"/>
+      <text x="50%" y="55%" dominant-baseline="middle" text-anchor="middle"
+        font-family="Arial" font-size="34" font-weight="700" fill="#0f4c81">${initials}</text>
+    </svg>`
+  )}`;
+}
+
+function safeText(v=""){
+  return String(v).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+function nodeHtml(emp){
+  return `
+    <div class="node" data-search="${safeText((emp.name+" "+emp.position+" "+emp.department).toLowerCase())}">
+      <div class="stripe"></div>
+      <div class="node-content">
+        <img class="avatar" src="${emp.photo || avatarData(emp.name)}" alt="">
+        <div class="info">
+          <div class="name" title="${safeText(emp.name)}">${safeText(emp.name)}</div>
+          <div class="position">${safeText(emp.position)}</div>
+          <div class="department">${safeText(emp.department)}</div>
+        </div>
+      </div>
+      <div class="node-actions">
+        <button onclick="openEdit('${emp.id}')">แก้ไข</button>
+        <button onclick="openAdd('${emp.id}')">เพิ่มลูกทีม</button>
+        <button class="delete" onclick="removeEmployee('${emp.id}')">ลบ</button>
+      </div>
+    </div>`;
+}
+
+function buildTree(emp, visited=new Set()){
+  if(visited.has(emp.id)) return "";
+  const nextVisited = new Set(visited); nextVisited.add(emp.id);
+  const kids = employees.filter(e=>e.manager===emp.id);
+  let html = `<div class="node-group">${nodeHtml(emp)}`;
+  if(kids.length){
+    html += `<div class="children"><div class="child-row">`;
+    html += kids.map(k=>`<div class="child">${buildTree(k,nextVisited)}</div>`).join("");
+    html += `</div></div>`;
+  }
+  html += `</div>`;
+  return html;
+}
+
+function render(){
+  const q = document.getElementById("search").value.trim().toLowerCase();
+  const roots = employees.filter(e=>!e.manager || !employees.some(x=>x.id===e.manager));
+  const chart = document.getElementById("chart");
+  chart.innerHTML = roots.length ? roots.map(e=>buildTree(e)).join("") : `<div class="empty">ยังไม่มีข้อมูลพนักงาน</div>`;
+  if(q){
+    document.querySelectorAll(".node").forEach(n=>{
+      n.style.opacity = n.dataset.search.includes(q) ? "1" : ".18";
+      n.style.outline = n.dataset.search.includes(q) ? "3px solid #93c5fd" : "none";
+    });
+  }
+}
+
+function fillManagers(excludeId="",selected=""){
+  const sel = document.getElementById("empManager");
+  sel.innerHTML = `<option value="">ไม่มีหัวหน้า / Top Level</option>` +
+    employees.filter(e=>e.id!==excludeId).map(e=>`<option value="${e.id}" ${e.id===selected?"selected":""}>${safeText(e.name)} — ${safeText(e.position)}</option>`).join("");
+}
+
+function openAdd(manager=""){
+  document.getElementById("modalTitle").textContent="เพิ่มพนักงาน";
+  document.getElementById("empId").value="";
+  document.getElementById("empName").value="";
+  document.getElementById("empPosition").value="";
+  document.getElementById("empDepartment").value="";
+  document.getElementById("empPhoto").value="";
+  fillManagers("",manager);
+  editor.showModal();
+}
+
+function openEdit(id){
+  const e = employees.find(x=>x.id===id);
+  if(!e) return;
+  document.getElementById("modalTitle").textContent="แก้ไขข้อมูลพนักงาน";
+  document.getElementById("empId").value=e.id;
+  document.getElementById("empName").value=e.name;
+  document.getElementById("empPosition").value=e.position;
+  document.getElementById("empDepartment").value=e.department;
+  document.getElementById("empPhoto").value="";
+  fillManagers(e.id,e.manager);
+  editor.showModal();
+}
+
+function fileToDataUrl(file){
+  return new Promise((resolve,reject)=>{
+    const r=new FileReader();
+    r.onload=()=>resolve(r.result);
+    r.onerror=reject;
+    r.readAsDataURL(file);
+  });
+}
+
+async function saveEmployee(ev){
+  ev.preventDefault();
+  const id=document.getElementById("empId").value;
+  const old=employees.find(x=>x.id===id);
+  const file=document.getElementById("empPhoto").files[0];
+  if(file && file.size > 700000){ alert("รูปภาพต้องมีขนาดไม่เกิน 700 KB"); return; }
+  const photo=file ? await fileToDataUrl(file) : (old?.photo || "");
+  const data={
+    id:id || String(Date.now()),
+    name:document.getElementById("empName").value.trim(),
+    position:document.getElementById("empPosition").value.trim(),
+    department:document.getElementById("empDepartment").value.trim(),
+    manager:document.getElementById("empManager").value,
+    photo
+  };
+  try{
+    if(onlineMode){
+      await setDoc(doc(db,"employees",data.id),data);
+    }else{
+      if(id) employees=employees.map(x=>x.id===id?data:x); else employees.push(data);
+      localStorage.setItem("orgEmployees",JSON.stringify(employees));
+      render();
+    }
+    editor.close();
+  }catch(err){
+    console.error(err); alert("บันทึกไม่สำเร็จ: "+err.message);
+  }
+}
+
+async function removeEmployee(id){
+  const e=employees.find(x=>x.id===id);
+  if(!e || !confirm(`ลบ ${e.name} ใช่หรือไม่?`)) return;
+  try{
+    const children=employees.filter(x=>x.manager===id);
+    if(onlineMode){
+      const batch=writeBatch(db);
+      batch.delete(doc(db,"employees",id));
+      children.forEach(c=>batch.update(doc(db,"employees",c.id),{manager:""}));
+      await batch.commit();
+    }else{
+      employees=employees.filter(x=>x.id!==id).map(x=>x.manager===id?{...x,manager:""}:x);
+      localStorage.setItem("orgEmployees",JSON.stringify(employees)); render();
+    }
+  }catch(err){ console.error(err); alert("ลบไม่สำเร็จ: "+err.message); }
+}
+
+async function seedDefaultsIfEmpty(){
+  const snap=await getDocs(collection(db,"employees"));
+  if(snap.empty){
+    const batch=writeBatch(db);
+    defaults.forEach(e=>batch.set(doc(db,"employees",e.id),e));
+    await batch.commit();
+  }
+}
+
+async function start(){
+  window.openAdd=openAdd; window.openEdit=openEdit; window.removeEmployee=removeEmployee; window.saveEmployee=saveEmployee; window.render=render;
+  if(!firebaseConfigured()){
+    setupBox.style.display="block";
+    employees = JSON.parse(localStorage.getItem("orgEmployees") || "null") || defaults;
+    setStatus("offline","โหมดทดลองในเครื่อง");
+    render();
+    return;
+  }
+  try{
+    const app=initializeApp(firebaseConfig);
+    db=getFirestore(app);
+    onlineMode=true;
+    await seedDefaultsIfEmpty();
+    onSnapshot(collection(db,"employees"),(snap)=>{
+      employees=snap.docs.map(d=>d.data()).sort((a,b)=>String(a.id).localeCompare(String(b.id),undefined,{numeric:true}));
+      setStatus("online","ออนไลน์ / ซิงก์ข้อมูลแล้ว");
+      render();
+    },err=>{
+      console.error(err); setStatus("offline","เชื่อมต่อไม่ได้");
+      alert("เชื่อมต่อ Firebase ไม่สำเร็จ กรุณาตรวจสอบ Firestore Rules และ firebaseConfig");
+    });
+  }catch(err){
+    console.error(err); setStatus("offline","ตั้งค่าไม่ถูกต้อง"); setupBox.style.display="block";
+  }
+}
+start();
+</script>
+</body>
+</html>
